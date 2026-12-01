@@ -96,6 +96,27 @@ test("without motion, every nav anchor sits on its section", async ({ browser })
   await context.close();
 });
 
+test("pressing the lamp switches the site between daylight and lamplight", async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: "light" });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+
+  // Pointing at the lamp lights its cone as a preview, even by daylight.
+  const lamp = page.locator(".hero-scene .desk-chain-button");
+  await lamp.hover();
+  await expect(page.locator(".desk .desk-lamp-light").first()).toHaveCSS("opacity", "1");
+
+  await lamp.click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await lamp.click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 test("a missing page is a real 404 that leads home", async ({ page, isMobile }) => {
   const response = await page.goto("/this-page-does-not-exist");
   expect(response?.status()).toBe(404);
@@ -134,6 +155,25 @@ test("back and forward still step between the sections of a visit", async ({ pag
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await page.goForward();
   await expect.poll(() => isAtMidline(page, "journey")).toBe(true);
+});
+
+test("the desk's parts are links that fly to their pages", async ({ page }) => {
+  const errors = watchErrors(page);
+  for (const [selector, id] of [
+    ['.desk-hotspot[data-hotspot="laptop"]', "about"],
+    ['.desk-hotspot[data-hotspot="board"]', "journey"],
+    ['.desk-hotspot[data-hotspot="shelf"]', "toolbox"],
+  ] as const) {
+    await page.goto("/");
+    await expect(page.locator(selector)).toBeVisible();
+    await page.locator(selector).click();
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await expect.poll(() => isAtMidline(page, id), { timeout: 5_000 }).toBe(true);
+    // The trip's overlay is gone and the page scrolls again.
+    await expect(page.locator(".fixed.inset-0.z-30")).toHaveCount(0);
+    await expect(page.locator("html")).not.toHaveClass(/lenis-stopped/);
+  }
+  expect(errors).toEqual([]);
 });
 
 test("the search and answer-engine files are served",async ({ request }) => {

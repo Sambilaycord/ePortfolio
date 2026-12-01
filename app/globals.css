@@ -472,8 +472,140 @@
   translate: 0 3px;
 }
 
+/* Pointing at the lamp lights its cone even by daylight: a preview of the switch. */
+.desk:has(.desk-chain-button:is(:hover, :focus-visible)) .desk-lamp-light {
+  opacity: 1;
+}
+
+.desk-chain-button:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 4px;
+}
+
 .desk-chain[data-pulled] {
   animation: chain-pull 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- The pressable desk ---------- */
+
+/*
+ * In the hero the desk's parts are links: the laptop opens the about page, the board the journey,
+ * the shelf of jars the toolbox. They are plain hash anchors, so the page gets there by the desk's
+ * own flight, exactly as the nav's links do. Nothing marks them out as a box — the pinned notes
+ * point the way, and each part answers, in the drawing itself, to being pointed at: the laptop's
+ * screen shines (a sheen by daylight, its glow by lamplight), the board's pinned notes nod, and
+ * the shelf's plant tips over its pot edge.
+ */
+.desk-hotspot {
+  cursor: pointer;
+}
+
+.desk-hotspot:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 4px;
+}
+
+/* The glass over the laptop's screen, lit only while the laptop is being pointed at. */
+.desk-screen-sheen {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.desk:has(.desk-hotspot[data-hotspot="laptop"]:is(:hover, :focus-visible)) .desk-screen-sheen {
+  opacity: 1;
+}
+
+.desk:has(.desk-hotspot[data-hotspot="laptop"]:is(:hover, :focus-visible)) .desk-screen-glow {
+  opacity: 1;
+}
+
+.desk-board-notes,
+.desk-shelf-plant {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.desk:has(.desk-hotspot[data-hotspot="board"]:is(:hover, :focus-visible)) .desk-board-notes {
+  animation: notes-answer 0.55s ease-out;
+}
+
+.desk:has(.desk-hotspot[data-hotspot="shelf"]:is(:hover, :focus-visible)) .desk-shelf-plant {
+  animation: notes-answer 0.55s ease-out;
+}
+
+@keyframes notes-answer {
+  0% {
+    rotate: 0deg;
+  }
+  35% {
+    rotate: 1.4deg;
+  }
+  70% {
+    rotate: -0.9deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+/*
+ * The pinned notes that point out the pressable parts, drawn onto the scene itself, in the
+ * stationery the board already speaks. Each arrives with a small drop and its arrow writes
+ * itself in; the note then hangs there, drifting like paper does. All of it takes its opacity
+ * from the hero's `--copy`, so it leaves with the scroll nudge at the moment the camera starts
+ * to lean in.
+ */
+.desk-guides {
+  opacity: calc(1 - var(--copy, 0));
+}
+
+.desk-guides .desk-guide {
+  opacity: 0;
+  animation: guide-arrive 0.45s ease-out forwards;
+  animation-delay: var(--guide-delay, 0s);
+}
+
+@keyframes guide-arrive {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.desk-note {
+  animation: note-hang 3.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--guide-delay, 0s) + 0.6s);
+}
+
+@keyframes note-hang {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -2.5px;
+  }
+}
+
+.desk-guide-arrow {
+  fill: none;
+  stroke: var(--brand-muted);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.85;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: guide-drawn 0.6s ease-out forwards;
+  animation-delay: calc(var(--guide-delay, 0s) + 0.1s);
+}
+
+@keyframes guide-drawn {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 /* ---------- Pinned scenes ---------- */
@@ -2132,6 +2264,19 @@ html:not(.lenis) {
   }
   .contact-scene {
     --lamp: 1;
+  }
+  .desk-guides {
+    opacity: 1;
+  }
+  .desk-guides .desk-guide {
+    opacity: 1;
+  }
+  .desk-guides .desk-note,
+  .desk-guide-arrow {
+    animation: none !important;
+  }
+  .desk-guide-arrow {
+    stroke-dashoffset: 0 !important;
   }
   html {
     scroll-behavior: auto;

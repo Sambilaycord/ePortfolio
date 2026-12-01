@@ -86,11 +86,11 @@ export function Hero() {
       </h1>
       <div ref={stageRef} className="scene-stage flex flex-col items-center justify-center px-5 pt-16 pb-6">
         <div ref={deskRef} className="hero-desk w-[min(92vw,64rem,calc((100svh-12rem)*1.4))]">
-          <CozyDesk screen="lock" />
+          <CozyDesk screen="lock" interactive />
         </div>
 
         <p className="hero-copy text-hand mt-2 flex flex-col items-center text-2xl text-brand-muted">
-          scroll down
+          scroll down, or press the desk
           <ArrowDown aria-hidden="true" className="mt-1 size-6 animate-bounce" />
         </p>
 

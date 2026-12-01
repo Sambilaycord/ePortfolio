@@ -37,6 +37,17 @@ type DeskScreen = "wallpaper" | "lock";
 /** Where the laptop's screen sits in the drawing, as shares of the whole, for laying the lock screen over it. */
 const SCREEN_BOX = { left: 175 / 760, top: 260 / 540, width: 190 / 760, height: 122 / 540 };
 
+/*
+ * The parts of the desk a visitor can press, and where each one leads. Each is a plain same-page
+ * hash link laid over its part, so the page takes the desk's own way there — the same flight the
+ * nav plays — and nothing is wired up that the rest of the page does not already know how to do.
+ */
+const HOTSPOTS = [
+  { href: "#about", name: "laptop", where: "the about page", box: { left: 152 / 760, top: 240 / 540, width: 236 / 760, height: 160 / 540 } },
+  { href: "#journey", name: "board", where: "the journey", box: { left: 310 / 760, top: 26 / 540, width: 240 / 760, height: 184 / 540 } },
+  { href: "#toolbox", name: "shelf", where: "the toolbox", box: { left: 596 / 760, top: 76 / 540, width: 148 / 760, height: 96 / 540 } },
+];
+
 function useSkyPhase(): SkyPhase | null {
   const minute = useSyncExternalStore(subscribeMinute, currentMinute, minuteOnServer);
   return minute === null ? null : skyPhaseAt(new Date(minute * 60_000).getHours());
@@ -50,7 +61,7 @@ function useIsLamplit(): boolean {
   return useSyncExternalStore(subscribeTheme, isDarkNow, isDarkOnServer);
 }
 
-type DeskIds = { sky: string; pane: string; glow: string; cone: string; beam: string; window: string };
+type DeskIds = { sky: string; pane: string; glow: string; cone: string; beam: string; window: string; tip: string };
 
 function Window({ phase, ids }: { phase: SkyPhase | null; ids: DeskIds }) {
   const body = SKY_BODY_POSITION[phase ?? "day"];
@@ -137,15 +148,17 @@ function Shelf() {
         </g>
       ))}
 
-      <path d="M516 120h38l-4 30h-30z" className="fill-brand-accent" />
-      <g className="fill-brand-sage">
-        <path d="M524 148c-4 18 2 30-4 46" className="stroke-brand-sage" strokeWidth="2.5" fill="none" />
-        <ellipse cx="518" cy="168" rx="5" ry="8" transform="rotate(30 518 168)" />
-        <ellipse cx="526" cy="182" rx="5" ry="8" transform="rotate(-30 526 182)" />
-        <ellipse cx="519" cy="196" rx="5" ry="8" transform="rotate(20 519 196)" />
-        <path d="M548 148c4 14-2 24 3 36" className="stroke-brand-sage" strokeWidth="2.5" fill="none" />
-        <ellipse cx="555" cy="164" rx="5" ry="8" transform="rotate(-30 555 164)" />
-        <ellipse cx="548" cy="178" rx="5" ry="8" transform="rotate(25 548 178)" />
+      <g className="desk-shelf-plant">
+        <path d="M516 120h38l-4 30h-30z" className="fill-brand-accent" />
+        <g className="fill-brand-sage">
+          <path d="M524 148c-4 18 2 30-4 46" className="stroke-brand-sage" strokeWidth="2.5" fill="none" />
+          <ellipse cx="518" cy="168" rx="5" ry="8" transform="rotate(30 518 168)" />
+          <ellipse cx="526" cy="182" rx="5" ry="8" transform="rotate(-30 526 182)" />
+          <ellipse cx="519" cy="196" rx="5" ry="8" transform="rotate(20 519 196)" />
+          <path d="M548 148c4 14-2 24 3 36" className="stroke-brand-sage" strokeWidth="2.5" fill="none" />
+          <ellipse cx="555" cy="164" rx="5" ry="8" transform="rotate(-30 555 164)" />
+          <ellipse cx="548" cy="178" rx="5" ry="8" transform="rotate(25 548 178)" />
+        </g>
       </g>
       <g className="fill-brand-sage">
         <ellipse cx="528" cy="112" rx="6" ry="12" transform="rotate(-30 528 112)" />
@@ -174,7 +187,8 @@ function CorkBoard() {
       <rect x="318" y="34" width="220" height="168" rx="6" className="wood-dark" />
       <rect x="326" y="42" width="204" height="152" rx="3" className="cork" data-camera="board" />
       <path d="M352 70Q392 104 424 84T500 72" fill="none" stroke="#c4473b" strokeWidth="1.5" />
-      <g transform="rotate(-6 352 92)">
+      <g className="desk-board-notes">
+        <g transform="rotate(-6 352 92)">
         <rect x="336" y="66" width="34" height="40" rx="1.5" fill="#fffaf2" />
         <rect x="339" y="69" width="28" height="26" className="fill-brand-sage" />
       </g>
@@ -199,9 +213,10 @@ function CorkBoard() {
         <rect x="440" y="138" width="64" height="44" rx="2" fill="#fffaf2" />
         <path d="M448 150h44M448 160h36M448 170h40" stroke="#c9b29d" strokeWidth="2" strokeLinecap="round" />
       </g>
-      {BOARD_PINS.map(([x, y]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r="3.2" fill="#c4473b" />
-      ))}
+        {BOARD_PINS.map(([x, y]) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="3.2" fill="#c4473b" />
+        ))}
+      </g>
     </g>
   );
 }
@@ -342,12 +357,64 @@ function Lamp({ chainRef, ids }: { chainRef: React.RefObject<SVGGElement | null>
 }
 
 /**
- * Sambilaycord's desk, drawn in the page's own colours: the window shows the visitor's own sky
- * for the time of day, the cat snoozes, and the lamp's chain is a real control that switches the site between daylight and lamplight.
+ * Little pinned notes like the ones on the board itself, one for each pressable part, with an
+ * arrow writing itself in somewhere between note and part. They arrive with a small drop, then
+ * hang there drifting like paper does, and they leave with the scroll nudge as the camera leans
+ * in — it carries on where each part leads anyway.
  */
-export function CozyDesk({ className, screen }: { className?: string; screen: DeskScreen }) {
+function Guides({ tip }: { tip: string }) {
+  return (
+    <g className="desk-guides" aria-hidden="true">
+      <defs>
+        <marker id={tip} viewBox="0 0 12 12" refX="8.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+          <path d="M3 3l6 3-6 3" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="stroke-brand-muted" />
+        </marker>
+      </defs>
+
+      {/* The laptop, this way to the about page. */}
+      <g className="desk-guide" style={cssVars({ "--guide-delay": "0s" })}>
+        <g className="desk-note" transform="rotate(-2 162 463)">
+          <rect x="62" y="436" width="200" height="54" rx="2" fill="#fffaf2" />
+          <circle cx="248" cy="438" r="4" fill="#c4473b" />
+          <text x="162" y="461" textAnchor="middle" fontSize="19" fill="#3a2a21" className="text-hand">press the laptop</text>
+          <text x="162" y="481" textAnchor="middle" fontSize="16" className="text-hand fill-brand-accent">→ about</text>
+        </g>
+        <path d="M262 460C274 446 281 428 282 408" className="desk-guide-arrow" pathLength="1" markerEnd={`url(#${tip})`} />
+      </g>
+
+      {/* The cork board, this way to the journey. */}
+      <g className="desk-guide" style={cssVars({ "--guide-delay": "0.45s" })}>
+        <g className="desk-note" transform="rotate(2 484 235)">
+          <rect x="384" y="208" width="190" height="54" rx="2" fill="#fffaf2" />
+          <circle cx="402" cy="210" r="4" fill="#c4473b" />
+          <text x="479" y="233" textAnchor="middle" fontSize="19" fill="#3a2a21" className="text-hand">press the board</text>
+          <text x="479" y="253" textAnchor="middle" fontSize="16" className="text-hand fill-brand-accent">→ journey</text>
+        </g>
+        <path d="M394 206C378 205 364 204 350 203" className="desk-guide-arrow" pathLength="1" markerEnd={`url(#${tip})`} />
+      </g>
+
+      {/* The shelf of jars, this way to the toolbox. */}
+      <g className="desk-guide" style={cssVars({ "--guide-delay": "0.9s" })}>
+        <g className="desk-note" transform="rotate(1.5 660 41)">
+          <rect x="556" y="14" width="208" height="54" rx="2" fill="#fffaf2" />
+          <circle cx="574" cy="16" r="4" fill="#c4473b" />
+          <text x="660" y="39" textAnchor="middle" fontSize="19" fill="#3a2a21" className="text-hand">press the shelf</text>
+          <text x="660" y="59" textAnchor="middle" fontSize="16" className="text-hand fill-brand-accent">→ toolbox</text>
+        </g>
+        <path d="M600 72C612 76 626 83 636 92" className="desk-guide-arrow" pathLength="1" markerEnd={`url(#${tip})`} />
+      </g>
+    </g>
+  );
+}
+
+/**
+ * Sambilaycord's desk, drawn in the page's own colours: the window shows the visitor's own sky
+ * for the time of day, the cat snoozes, and the lamp itself is the switch between daylight and lamplight.
+ * With `interactive`, the laptop, board and shelf are links as well, with arrows pointing the way.
+ */
+export function CozyDesk({ className, screen, interactive }: { className?: string; screen: DeskScreen; interactive?: boolean }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const ids: DeskIds = { sky: `${uid}-sky`, pane: `${uid}-pane`, glow: `${uid}-glow`, cone: `${uid}-cone`, beam: `${uid}-beam`, window: `${uid}-window` };
+  const ids: DeskIds = { sky: `${uid}-sky`, pane: `${uid}-pane`, glow: `${uid}-glow`, cone: `${uid}-cone`, beam: `${uid}-beam`, window: `${uid}-window`, tip: `${uid}-tip` };
   const phase = useSkyPhase();
   const isLamplit = useIsLamplit();
   const chainRef = useRef<SVGGElement>(null);
@@ -390,6 +457,7 @@ export function CozyDesk({ className, screen }: { className?: string; screen: De
         <g transform="translate(120 0)">
           <Lamp chainRef={chainRef} ids={ids} />
         </g>
+        {interactive && <Guides tip={ids.tip} />}
       </svg>
       {/* Laid over the screen as part of the desk, so it scales with it as one element: a separate
       layer riding on the screen had to be rebuilt mid-zoom, and showed as blinking for a frame. */}
@@ -406,14 +474,38 @@ export function CozyDesk({ className, screen }: { className?: string; screen: De
             <OsWallpaper />
           </div>
         )}
+        {/* A narrow sheen across the glass, lit only while the laptop is being pointed at. */}
+        <div className="desk-screen-sheen absolute inset-0 bg-gradient-to-br from-white/45 via-white/10 to-transparent" />
       </div>
       <button
         type="button"
         onClick={pullChain}
-        aria-label={isLamplit ? "Pull the lamp chain to switch to daylight" : "Pull the lamp chain to switch to lamplight"}
-        className="desk-chain-button absolute size-11 -translate-1/2 rounded-full"
-        style={{ left: `${(668 / 760) * 100}%`, top: `${(300 / 540) * 100}%` }}
+        aria-label={isLamplit ? "Press the lamp to switch back to daylight" : "Press the lamp to switch to lamplight"}
+        className="desk-chain-button absolute cursor-pointer"
+        style={{
+          left: `${(586 / 760) * 100}%`,
+          top: `${(208 / 540) * 100}%`,
+          width: `${(98 / 760) * 100}%`,
+          height: `${(204 / 540) * 100}%`,
+        }}
       />
+      {/* The pressable parts, real hash links so keyboard focus and the nav's flight just work. */}
+      {interactive &&
+        HOTSPOTS.map((hotspot) => (
+          <a
+            key={hotspot.href}
+            href={hotspot.href}
+            aria-label={`Press the ${hotspot.name} to open ${hotspot.where}`}
+            data-hotspot={hotspot.name}
+            className="desk-hotspot absolute"
+            style={{
+              left: `${hotspot.box.left * 100}%`,
+              top: `${hotspot.box.top * 100}%`,
+              width: `${hotspot.box.width * 100}%`,
+              height: `${hotspot.box.height * 100}%`,
+            }}
+          />
+        ))}
     </div>
   );
 }
